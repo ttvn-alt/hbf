@@ -1,27 +1,602 @@
-<script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FINAL QUEST: MAKE A SCUBA WISH!</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pixel-purple: #7B2CBF;
+            --pixel-light-purple: #9D4EDD;
+            --pixel-yellow: #FFB703;
+            --pixel-pale-yellow: #FFD166;
+            --pixel-bg: #240046;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Press Start 2P', monospace;
+            image-rendering: pixelated; 
+            image-rendering: crisp-edges;
+        }
+
+        body {
+            background-color: var(--pixel-bg);
+            background-image: radial-gradient(#3a0ca3 20%, transparent 20%);
+            background-size: 16px 16px;
+            color: #FFF;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+            padding: 10px;
+        }
+
+        #confetti-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #start-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #160024;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: opacity 0.3s steps(4);
+            padding: 20px;
+        }
+
+        .retro-box {
+            background: #000;
+            border: 6px solid #FFF;
+            outline: 6px solid #000;
+            padding: 30px;
+            max-width: 520px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 10px 10px 0 rgba(0,0,0,0.6);
+        }
+
+        .retro-box h2 {
+            font-size: 13px;
+            color: var(--pixel-yellow);
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .retro-box p {
+            font-size: 9px;
+            line-height: 1.8;
+            margin-bottom: 25px;
+            color: #BCB6FF;
+        }
+
+        .pixel-btn {
+            background-color: var(--pixel-purple);
+            color: #FFF;
+            border: 4px solid #FFF;
+            outline: 4px solid var(--pixel-purple);
+            padding: 14px 24px;
+            font-size: 10px;
+            cursor: pointer;
+            box-shadow: 6px 6px 0 #000;
+            margin: 5px;
+        }
+
+        .pixel-btn:active {
+            transform: translate(4px, 4px);
+            box-shadow: 2px 2px 0 #000;
+        }
+
+        .pixel-btn-success {
+            background-color: #00E676;
+            color: #000;
+            outline-color: #00E676;
+            display: none; /* ซ่อนไว้ก่อน */
+        }
+        .pixel-btn-success.show {
+            display: inline-block;
+        }
+
+        .quest-banner {
+            background: #000;
+            border: 4px solid var(--pixel-light-purple);
+            padding: 14px;
+            margin-bottom: 15px;
+            max-width: 720px;
+            width: 95%;
+            box-shadow: 6px 6px 0 rgba(0,0,0,0.4);
+            z-index: 5;
+        }
+
+        .quest-title {
+            font-size: 10px;
+            color: var(--pixel-yellow);
+            text-align: center;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .quest-instruction {
+            font-size: 8px;
+            color: #FFF;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .highlight-text { color: #00E676; }
+
+        .main-game-layout {
+            display: flex;
+            gap: 20px;
+            max-width: 720px;
+            width: 95%;
+            align-items: stretch;
+            margin-bottom: 15px;
+            z-index: 4;
+        }
+
+        .ai-camera-container {
+            flex: 1;
+            background: #000;
+            border: 4px solid var(--pixel-light-purple);
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 6px 6px 0 rgba(0,0,0,0.4);
+            position: relative;
+            min-height: 220px;
+        }
+
+        .camera-screen {
+            flex: 1;
+            background: #111;
+            border: 2px solid #FFF;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #webcam-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+
+        .camera-overlay-ui {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            font-size: 7px;
+            color: #00E676;
+            background: rgba(0,0,0,0.7);
+            padding: 3px 6px;
+            z-index: 5;
+        }
+
+        .ai-status-text {
+            margin-top: 8px;
+            font-size: 7px;
+            color: #FFF;
+            line-height: 1.4;
+        }
+
+        .party-stage-container {
+            flex: 1.3;
+            background: rgba(255, 255, 255, 0.02);
+            border: 4px dashed #3a0ca3;
+            border-radius: 8px;
+            position: relative;
+            height: 250px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding-bottom: 10px;
+        }
+
+        .cake-wrapper {
+            position: relative;
+            width: 120px;
+            height: 150px;
+            z-index: 3;
+        }
+
+        .candle-set {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 12px;
+            height: 35px;
+            z-index: 5;
+        }
+        .wick {
+            width: 4px;
+            height: 12px;
+            background: var(--pixel-pale-yellow);
+            margin: 0 auto;
+            border: 1.5px solid #000;
+        }
+        .flame-node {
+            width: 8px;
+            height: 12px;
+            background: #FF4500;
+            margin: 0 auto;
+            border: 1.5px solid #000;
+            animation: flame-dance 0.2s steps(2) infinite;
+        }
+        .flame-node.blow-shake {
+            background: #FFCC00;
+            transform: scale(0.8) skewX(25deg);
+        }
+        .flame-node.dead { display: none; }
+        
+        .smoke-puff {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 6px;
+            height: 10px;
+            background: #BDC3C7;
+            opacity: 0;
+        }
+        .smoke-puff.active { animation: smoke-fade 1.5s steps(5) forwards; }
+
+        @keyframes flame-dance { 0% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+        @keyframes smoke-fade {
+            0% { top: -5px; opacity: 0.8; transform: translateX(-50%) scale(1); }
+            100% { top: -35px; opacity: 0; transform: translateX(-20%) scale(2.5); }
+        }
+
+        .characters-duo {
+            position: absolute;
+            right: 5px;
+            bottom: 5px;
+            width: 130px;
+            height: 160px;
+            z-index: 4;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            pointer-events: none;
+        }
+
+        .level-up-tag {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%) scale(0);
+            background: #000;
+            border: 2px solid #00E676;
+            color: #00E676;
+            font-size: 6px;
+            padding: 4px 6px;
+            white-space: nowrap;
+            transition: transform 0.4s steps(4);
+        }
+        .revealed .level-up-tag {
+            transform: translateX(-50%) scale(1);
+            animation: tag-float 0.8s infinite alternate steps(3);
+        }
+        @keyframes tag-float { 0% { transform: translateX(-50%) translateY(0); } 100% { transform: translateX(-50%) translateY(-5px); } }
+
+        .pixel-girlfriend { width: 55px; height: 110px; }
+        .pixel-gauan-cat { width: 60px; height: 80px; margin-bottom: 2px; }
+
+        .cats-pixel-stage {
+            position: absolute;
+            left: 5px;
+            bottom: 5px;
+            width: 130px;
+            height: 160px;
+            z-index: 2;
+        }
+        .stage-cat {
+            position: absolute;
+            width: 38px;
+            height: 38px;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.5s steps(4);
+            animation: cat-dance 0.4s infinite alternate steps(2);
+        }
+        .revealed .stage-cat { opacity: 1; transform: translateY(0); }
+        .ct-1 { bottom: 0px; left: 0px; transition-delay: 0.1s; animation-delay: 0s; }
+        .ct-2 { bottom: 50px; left: 10px; transition-delay: 0.3s; animation-delay: 0.1s; }
+        .ct-3 { bottom: 100px; left: 0px; transition-delay: 0.5s; animation-delay: 0.2s; }
+        .ct-4 { bottom: 30px; left: 55px; transition-delay: 0.7s; animation-delay: 0.3s; }
+        .ct-5 { bottom: 80px; left: 65px; transition-delay: 0.9s; animation-delay: 0.4s; }
+
+        @keyframes cat-dance { 0% { transform: translateY(0); } 100% { transform: translateY(-4px); } }
+
+        .volume-meter-panel {
+            background: #000;
+            border: 4px solid var(--pixel-light-purple);
+            padding: 12px;
+            max-width: 720px;
+            width: 95%;
+            box-shadow: 6px 6px 0 rgba(0,0,0,0.4);
+            z-index: 5;
+        }
+
+        .meter-label {
+            font-size: 8px;
+            color: #FFF;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .meter-track {
+            width: 100%;
+            height: 16px;
+            background: #222;
+            border: 2px solid #FFF;
+            padding: 2px;
+        }
+
+        .meter-fill {
+            height: 100%;
+            width: 0%;
+            background: #FF0055;
+            transition: width 0.1s ease;
+        }
+        .meter-fill.maxed { background: #00E676; }
+
+        .birthday-banner-card {
+            margin-top: 15px;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(15px);
+            transition: all 0.6s steps(4);
+            max-width: 95%;
+            z-index: 5;
+        }
+        .birthday-banner-card.active { opacity: 1; transform: translateY(0); }
+        
+        .hbd-title {
+            font-size: 11px;
+            color: var(--pixel-yellow);
+            text-shadow: 3px 3px 0 var(--pixel-purple);
+            line-height: 1.8;
+            margin-bottom: 10px;
+        }
+        .hbd-sub {
+            font-size: 7px;
+            color: #FFF;
+            line-height: 1.6;
+            background: #000;
+            padding: 8px 12px;
+            border: 2px solid #FFF;
+            display: inline-block;
+        }
+
+        @media (max-width: 550px) {
+            .main-game-layout { flex-direction: column; }
+            .birthday-banner-card { margin-top: 5px; }
+            .hbd-title { font-size: 9px; }
+            .hbd-sub { font-size: 6px; }
+            .quest-title { font-size: 8px; }
+            .quest-instruction { font-size: 7px; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <div id="start-overlay">
+        <div class="retro-box">
+            <h2>[ SCUBA BLOW QUEST ]<br>HAPPY BIRTHDAY PLAYER 1!</h2>
+            <p>Welcome to the final stage! You are about to initiate the birthday celebration protocol. Prepare to open your camera and perform the legendary scuba wish!</p>
+            <button class="pixel-btn" id="init-game-btn">START LEVEL 99</button>
+        </div>
+    </div>
+
+    <div class="quest-banner">
+        <div class="quest-title" id="status-text">FINAL QUEST: MAKE A SCUBA WISH! 🤿🎂</div>
+        <div class="quest-instruction">INSTRUCTION: PERFORM <span class="highlight-text">SCUBA POSE (HOLD NOSE)</span> WHILE BLOWING HARD INTO MIC!</div>
+    </div>
+
+    <div class="main-game-layout">
+        <div class="ai-camera-container">
+            <div class="camera-screen">
+                <div class="camera-overlay-ui" id="cam-ui">● LIVE AI SCAN</div>
+                <video id="webcam-video" autoplay playsinline muted></video>
+            </div>
+            <div class="ai-status-text" id="ai-status">AI-STATUS: STANDBY. WAITING FOR PLAYER ENGAGEMENT...</div>
+        </div>
+
+        <div class="party-stage-container" id="party-stage">
+            <div class="cats-pixel-stage">
+                <div class="stage-cat ct-1">
+                    <svg viewBox="0 0 32 32" width="100%">
+                        <rect x="6" y="8" width="20" height="20" fill="#2B2B2B"/>
+                        <rect x="10" y="16" width="12" height="12" fill="#FFF"/>
+                        <rect x="4" y="2" width="6" height="6" fill="#2B2B2B"/>
+                        <rect x="22" y="2" width="6" height="6" fill="#2B2B2B"/>
+                        <rect x="9" y="11" width="3" height="3" fill="#D4D700"/>
+                        <rect x="20" y="11" width="3" height="3" fill="#D4D700"/>
+                        <rect x="15" y="16" width="2" height="2" fill="#FFB3C1"/>
+                        <rect x="8" y="26" width="16" height="2" fill="#7B2CBF"/>
+                    </svg>
+                </div>
+                <div class="stage-cat ct-2">
+                    <svg viewBox="0 0 32 32" width="100%">
+                        <rect x="6" y="8" width="20" height="20" fill="#FAD2E1"/>
+                        <rect x="4" y="2" width="6" height="6" fill="#FAD2E1"/>
+                        <rect x="22" y="2" width="6" height="6" fill="#FAD2E1"/>
+                        <rect x="10" y="12" width="3" height="3" fill="#4A3020"/>
+                        <rect x="19" y="12" width="3" height="3" fill="#4A3020"/>
+                        <rect x="15" y="17" width="2" height="2" fill="#E8A598"/>
+                    </svg>
+                </div>
+                <div class="stage-cat ct-3">
+                    <svg viewBox="0 0 32 32" width="100%">
+                        <rect x="6" y="8" width="20" height="20" fill="#9A7B56"/>
+                        <rect x="12" y="8" width="2" height="4" fill="#4A3020"/>
+                        <rect x="18" y="8" width="2" height="4" fill="#4A3020"/>
+                        <rect x="4" y="2" width="6" height="6" fill="#9A7B56"/>
+                        <rect x="22" y="2" width="6" height="6" fill="#9A7B56"/>
+                        <rect x="9" y="13" width="3" height="3" fill="#C5A059"/>
+                        <rect x="20" y="13" width="3" height="3" fill="#C5A059"/>
+                        <rect x="8" y="26" width="16" height="2" fill="#0077B6"/>
+                    </svg>
+                </div>
+                <div class="stage-cat ct-4">
+                    <svg viewBox="0 0 32 32" width="100%">
+                        <rect x="6" y="8" width="20" height="20" fill="#E67E22"/>
+                        <rect x="4" y="2" width="6" height="6" fill="#E67E22"/>
+                        <rect x="22" y="2" width="6" height="6" fill="#E67E22"/>
+                        <rect x="9" y="13" width="4" height="2" fill="#000"/>
+                        <rect x="19" y="13" width="4" height="2" fill="#000"/>
+                        <rect x="14" y="18" width="4" height="4" fill="#FF4D6D"/>
+                    </svg>
+                </div>
+                <div class="stage-cat ct-5">
+                    <svg viewBox="0 0 32 32" width="100%">
+                        <rect x="6" y="8" width="20" height="20" fill="#BDC3C7"/>
+                        <rect x="10" y="8" width="2" height="4" fill="#7F8C8D"/>
+                        <rect x="20" y="8" width="2" height="4" fill="#7F8C8D"/>
+                        <rect x="4" y="2" width="6" height="6" fill="#BDC3C7"/>
+                        <rect x="22" y="2" width="6" height="6" fill="#BDC3C7"/>
+                        <rect x="10" y="13" width="3" height="3" fill="#000"/>
+                        <rect x="19" y="13" width="3" height="2" fill="#000"/>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="cake-wrapper">
+                <div class="candle-set">
+                    <div class="flame-node" id="candle-flame"></div>
+                    <div class="smoke-puff" id="candle-smoke"></div>
+                    <div class="wick"></div>
+                </div>
+                <svg viewBox="0 0 80 100" width="100%">
+                    <rect x="26" y="14" width="28" height="22" fill="#E69138"/>
+                    <rect x="22" y="6" width="6" height="8" fill="#E69138"/>
+                    <rect x="52" y="6" width="6" height="8" fill="#E69138"/>
+                    <rect x="32" y="24" width="16" height="12" fill="#FFF"/>
+                    <rect x="33" y="20" width="3" height="2" fill="#000"/>
+                    <rect x="44" y="20" width="3" height="2" fill="#000"/>
+                    <rect x="39" y="25" width="2" height="2" fill="#000"/>
+                    <rect x="28" y="25" width="3" height="3" fill="#FF8FA3"/>
+                    <rect x="49" y="25" width="3" height="3" fill="#FF8FA3"/>
+                    <rect x="15" y="36" width="50" height="26" fill="#7B2CBF" stroke="#000" stroke-width="1.5"/>
+                    <path d="M 15 36 L 65 36 L 65 44 L 58 44 L 58 48 L 50 48 L 50 44 L 38 44 L 38 50 L 30 50 L 30 44 L 15 44 Z" fill="#FFB703"/>
+                    <rect x="6" y="62" width="68" height="32" fill="#FFD166" stroke="#000" stroke-width="1.5"/>
+                    <path d="M 6 62 L 74 62 L 74 72 L 66 72 L 66 77 L 52 77 L 52 72 L 32 72 L 32 79 L 20 79 L 20 72 L 6 72 Z" fill="#9D4EDD"/>
+                </svg>
+            </div>
+
+            <div class="characters-duo">
+                <div class="level-up-tag">LVL. 99 BEST FRIENDS!</div>
+                <div class="pixel-girlfriend">
+                    <svg viewBox="0 0 32 64" width="100%" height="100%">
+                        <rect x="6" y="4" width="20" height="22" fill="#5E3A21"/>
+                        <rect x="4" y="14" width="24" height="20" fill="#5E3A21"/>
+                        <rect x="8" y="10" width="16" height="16" fill="#FFD8B1"/>
+                        <rect x="10" y="16" width="3" height="3" fill="#240046"/>
+                        <rect x="19" y="16" width="3" height="3" fill="#240046"/>
+                        <rect x="14" y="22" width="4" height="2" fill="#FF557F"/>
+                        <rect x="13" y="18" width="6" height="7" fill="#FFD8B1" stroke="#000" stroke-width="1"/>
+                        <rect x="8" y="20" width="2" height="2" fill="#FF8FA3"/>
+                        <rect x="22" y="20" width="2" height="2" fill="#FF8FA3"/>
+                        <rect x="9" y="30" width="14" height="14" fill="#FFFFFF"/>
+                        <rect x="6" y="32" width="3" height="8" fill="#FFFFFF"/>
+                        <rect x="23" y="32" width="3" height="8" fill="#FFFFFF"/>
+                        <rect x="7" y="44" width="18" height="12" fill="#1A237E"/>
+                        <rect x="11" y="56" width="3" height="6" fill="#FFD8B1"/>
+                        <rect x="18" y="56" width="3" height="6" fill="#FFD8B1"/>
+                        <rect x="10" y="61" width="4" height="2" fill="#000"/>
+                        <rect x="18" y="61" width="4" height="2" fill="#000"/>
+                    </svg>
+                </div>
+                <div class="pixel-gauan-cat">
+                    <svg viewBox="0 0 32 42" width="100%" height="100%">
+                        <rect x="8" y="22" width="16" height="16" fill="#E67E22" stroke="#000" stroke-width="1.5"/>
+                        <rect x="12" y="26" width="8" height="12" fill="#FFFFFF"/>
+                        <rect x="7" y="36" width="5" height="4" fill="#FFFFFF" stroke="#000" stroke-width="1.5"/>
+                        <rect x="20" y="36" width="5" height="4" fill="#FFFFFF" stroke="#000" stroke-width="1.5"/>
+                        <rect x="24" y="16" width="4" height="12" fill="#E67E22"/>
+                        <rect x="7" y="22" width="18" height="3" fill="#0A369D"/>
+                        <circle cx="16" cy="26" r="2" fill="#FFD166" stroke="#000" stroke-width="0.8"/>
+                        <g transform="rotate(16, 16, 12)">
+                            <rect x="5" y="2" width="22" height="18" fill="#E67E22" stroke="#000" stroke-width="1.5"/>
+                            <rect x="10" y="12" width="12" height="8" fill="#FFFFFF"/>
+                            <polygon points="5,2 1,8 9,2" fill="#E67E22"/>
+                            <polygon points="27,2 31,8 23,2" fill="#E67E22"/>
+                            <rect x="8" y="9" width="3" height="3" fill="#2B2B2B"/>
+                            <rect x="21" y="9" width="3" height="3" fill="#2B2B2B"/>
+                            <rect x="15" y="13" width="2" height="2" fill="#000"/>
+                            <rect x="14" y="15" width="4" height="2" fill="#FFB3C1"/>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="volume-meter-panel">
+        <div class="meter-label">
+            <span>VOLUME LEVEL:</span>
+            <span id="volume-percentage">0%</span>
+        </div>
+        <div class="meter-track">
+            <div class="meter-fill" id="meter-fill-bar"></div>
+        </div>
+    </div>
+
+    <div class="birthday-banner-card" id="birthday-banner">
+        <h1 class="hbd-title">HAPPY BIRTHDAY,<br>MY BABY!</h1>
+        <p class="hbd-sub">FINAL SCUBA WISH... NOSE COVER & MAX VOLUME [CONFIRMED!] 🎉🤿</p>
+        <button class="pixel-btn pixel-btn-success" id="download-btn">⬇️ DOWNLOAD VIDEO REPLAY</button>
+    </div>
+
+    <script>
         const initGameBtn = document.getElementById('init-game-btn');
         const startOverlay = document.getElementById('start-overlay');
         const statusText = document.getElementById('status-text');
         const aiStatus = document.getElementById('ai-status');
         const webcamVideo = document.getElementById('webcam-video');
+        const camUi = document.getElementById('cam-ui');
         const candleFlame = document.getElementById('candle-flame');
         const candleSmoke = document.getElementById('candle-smoke');
         const partyStage = document.getElementById('party-stage');
         const birthdayBanner = document.getElementById('birthday-banner');
         const meterFillBar = document.getElementById('meter-fill-bar');
         const volumePercentage = document.getElementById('volume-percentage');
+        const downloadBtn = document.getElementById('download-btn');
         const canvas = document.getElementById('confetti-canvas');
         const ctx = canvas.getContext('2d');
 
-        let audioContext;
-        let analyser;
-        let dataArray;
-        let microphone;
+        let audioContext, analyser, dataArray, microphone;
         let isBlownOut = false;
-
-        // ตัวแปรสำหรับระบบอัดวิดีโอ 🎥
+        
         let mediaRecorder;
         let recordedChunks = [];
+        let videoUrl = "";
 
         function resizeCanvas() {
             canvas.width = window.innerWidth;
@@ -30,7 +605,6 @@
         window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
 
-        // พลุพิกเซล
         let confettiCollection = [];
         const retroColors = ['#7B2CBF', '#9D4EDD', '#FFB703', '#FFD166', '#00E676', '#FF0055', '#FFF'];
 
@@ -58,63 +632,51 @@
         }
 
         function initConfetti() {
-            for (let i = 0; i < 95; i++) {
-                confettiCollection.push(new ConfettiPixel());
-            }
+            for (let i = 0; i < 95; i++) confettiCollection.push(new ConfettiPixel());
         }
 
         function animateConfetti() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             if (isBlownOut) {
-                confettiCollection.forEach(p => {
-                    p.update();
-                    p.draw();
-                });
+                confettiCollection.forEach(p => { p.update(); p.draw(); });
             }
             requestAnimationFrame(animateConfetti);
         }
 
-        // เมื่อผู้เล่นกดปุ่มเริ่มเกม
         initGameBtn.addEventListener('click', async () => {
             try {
-                // 1. ขอสิทธิ์เปิดกล้องและไมค์พร้อมกัน
+                // ต้องรันผ่าน HTTPS หรือ Localhost ไม่งั้นจะติด Error ตรงนี้
                 const camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
                 const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
                 
                 webcamVideo.srcObject = camStream;
                 
-                // 2. เริ่มระบบบันทึกวิดีโอ (รวมภาพและเสียงเข้าด้วยกัน) 📹
                 const combinedStream = new MediaStream([...camStream.getTracks(), ...audioStream.getTracks()]);
-                // ใช้ WebM เป็น Format มาตรฐานบนเว็บ
                 mediaRecorder = new MediaRecorder(combinedStream, { mimeType: 'video/webm' });
                 
                 mediaRecorder.ondataavailable = (event) => {
                     if (event.data.size > 0) recordedChunks.push(event.data);
                 };
-                mediaRecorder.start(); // สั่งให้เริ่มอัดทันที
+                mediaRecorder.start();
 
-                // ปิดหน้าจอเริ่มเกม
                 startOverlay.style.opacity = '0';
                 setTimeout(() => startOverlay.style.display = 'none', 400);
 
                 aiStatus.innerText = "AI-STATUS: SCANNING & RECORDING SCUBA POSE... 🔴";
+                statusText.innerText = "SYSTEM: CAPTURING AUDIO... BLOW HARD!!";
 
-                // 3. ตั้งค่าระบบตรวจจับระดับเสียงเป่า
                 audioContext = new (window.AudioContext || window.webkitAudioContext)();
                 analyser = audioContext.createAnalyser();
                 analyser.fftSize = 256;
-                
                 microphone = audioContext.createMediaStreamSource(audioStream);
                 microphone.connect(analyser);
-                
                 dataArray = new Uint8Array(analyser.frequencyBinCount);
                 
-                // เริ่มลูปคำนวณเสียงเป่า
                 calculateBlowPower();
 
             } catch (err) {
                 console.error("Device Error:", err);
-                alert("กรุณาอนุญาตการเข้าถึงกล้องและไมโครโฟน เพื่อเล่นเควสสุดท้าย!");
+                alert("ระบบถูกบล็อก! กรุณาอนุญาตการเข้าถึงกล้อง/ไมค์ และต้องรันไฟล์ผ่านระบบ Local Server หรือ HTTPS ครับ");
             }
         });
 
@@ -123,9 +685,7 @@
 
             analyser.getByteFrequencyData(dataArray);
             let total = 0;
-            for (let i = 0; i < dataArray.length; i++) {
-                total += dataArray[i];
-            }
+            for (let i = 0; i < dataArray.length; i++) total += dataArray[i];
             let avg = total / dataArray.length;
 
             let pct = Math.floor((avg / 80) * 100);
@@ -135,7 +695,7 @@
             meterFillBar.style.width = pct + "%";
             volumePercentage.innerText = pct + "%";
 
-            // ลดความยากลงมาที่ 75 เพื่อให้เป่าผ่านได้จริง
+            // ลดหลอดเหลือ 75% ให้เป่าดับได้จริง
             if (pct >= 75) { 
                 triggerFinalSuccess();
             } else if (pct > 40) {
@@ -151,7 +711,6 @@
         function triggerFinalSuccess() {
             isBlownOut = true;
             
-            // อัปเดต UI ชัยชนะ
             meterFillBar.className = "meter-fill maxed";
             meterFillBar.style.width = "100%";
             volumePercentage.innerText = "MAX [100%]";
@@ -159,39 +718,55 @@
             candleFlame.className = "flame-node dead";
             candleSmoke.className = "smoke-puff active";
             
-            // เรียกพลุและเวทีแมว
+            statusText.innerText = "QUEST CLEAR! STAGE 99 ACCOMPLISHED! 🎉✨";
+            
             partyStage.classList.add('revealed');
             birthdayBanner.classList.add('active');
             initConfetti();
             animateConfetti();
 
-            // 🛑 หยุดการอัดวิดีโอและแสดงภาพรีเพลย์
             if (mediaRecorder && mediaRecorder.state === "recording") {
                 mediaRecorder.stop();
                 
                 mediaRecorder.onstop = () => {
                     const blob = new Blob(recordedChunks, { type: "video/webm" });
-                    const videoUrl = URL.createObjectURL(blob);
+                    videoUrl = URL.createObjectURL(blob);
 
-                    // ปิดการดึงภาพสดจากกล้อง (ปิดไฟหน้ากล้อง)
+                    // ปิดไฟกล้องสด
                     const stream = webcamVideo.srcObject;
                     if (stream) {
                         stream.getTracks().forEach(track => track.stop());
                     }
 
-                    // นำวิดีโอที่อัดไว้มาเล่นวนลูปแทนกล้องสด
+                    // เอาคลิปที่อัดมาเล่นวนลูป (ใช้ transform กลับหน้าหลังให้คลิปไม่กลับซ้ายขวาแล้ว)
                     webcamVideo.srcObject = null;
                     webcamVideo.src = videoUrl;
+                    webcamVideo.style.transform = "scaleX(1)"; 
                     webcamVideo.loop = true;
+                    webcamVideo.muted = false; // เปิดเสียงตอนรีเพลย์
                     webcamVideo.play();
 
-                    // เปลี่ยนป้ายคำบนกล้อง
-                    const camUi = document.querySelector('.camera-overlay-ui');
                     camUi.innerText = "▶ RECORDED REPLAY";
                     camUi.style.color = "var(--pixel-yellow)";
-                    
                     aiStatus.innerText = "AI-STATUS: REPLAYING YOUR LEGENDARY SCUBA WISH! 🎬🎉";
+
+                    // โชว์ปุ่มโหลดคลิป
+                    downloadBtn.classList.add('show');
                 };
             }
         }
+
+        // ระบบดาวน์โหลดคลิปเมื่อกดปุ่ม
+        downloadBtn.addEventListener('click', () => {
+            if(!videoUrl) return;
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = videoUrl;
+            a.download = 'scuba-wish-lvl99.webm';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        });
     </script>
+</body>
+</html>
